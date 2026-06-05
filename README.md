@@ -17,6 +17,10 @@ Six tools, each answering a different question:
 
 All tools accept an optional `pg_version` parameter (default: 18). Advice adjusts for version-specific features like instant defaults (PG 11+), NOT VALID CHECK trick (PG 12+), and UUIDv7 (PG 18).
 
+### Version-specific notes
+
+The `lookup_type` tool includes `pgVersionNotes` — per-type changelog entries sourced from PostgreSQL Release Notes (PG 14–18). This powers version upgrade analysis: given a schema and two PG versions, you can identify what's new, changed, or improved for each column type.
+
 ## Setup
 
 ```bash
