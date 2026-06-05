@@ -1,0 +1,39 @@
+{
+  "name": "pgtype-help-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for PostgreSQL type advice — lookup types, compare them, check ALTER safety, plan migrations, lint schemas, and detect types from values.",
+  "type": "module",
+  "bin": {
+    "pgtype-help-mcp": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "copy-data": "bash copy-data.sh",
+    "build": "bash copy-data.sh && tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "postgresql",
+    "postgres",
+    "types",
+    "schema",
+    "migration",
+    "lint",
+    "model-context-protocol"
+  ],
+  "author": "Dwark Rao",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "@types/node": "^22.0.0"
+  }
+}
