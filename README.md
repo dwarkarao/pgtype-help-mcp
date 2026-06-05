@@ -20,12 +20,11 @@ All tools accept an optional `pg_version` parameter (default: 18). Advice adjust
 ## Setup
 
 ```bash
-cd mcp-server
+git clone https://github.com/dwarkarao/pgtype-help-mcp.git
+cd pgtype-help-mcp
 npm install
 npm run build
 ```
-
-That's it. The build copies curated data from the parent project and compiles TypeScript.
 
 ## Connecting to your LLM
 
