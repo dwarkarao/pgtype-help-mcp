@@ -180,6 +180,9 @@ SELECT 32767::smallint + 1; -- ERROR: smallint out of range`,
       { rows: '1B', size: '2 GB', bytes: 2_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg16: 'Non-decimal integer literals (0x, 0o, 0b) and underscores in numeric constants added',
+    },
   },
 
   integer: {
@@ -227,6 +230,9 @@ SELECT 2147483647::integer + 1; -- ERROR: integer out of range`,
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg16: 'Non-decimal integer literals (0x, 0o, 0b) and underscores in numeric constants added',
+    },
   },
 
   bigint: {
@@ -275,6 +281,9 @@ SELECT pg_size_pretty(pg_total_relation_size('events'));`,
       { rows: '1B', size: '8 GB', bytes: 8_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg16: 'Non-decimal integer literals (0x, 0o, 0b) and underscores in numeric constants added',
+    },
   },
 
   numeric: {
@@ -327,6 +336,11 @@ SELECT pg_column_size(1234.56::float8);     -- 8 bytes (always)`,
       { rows: '1B', size: '~10-14 GB', bytes: 12_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg14: 'Infinity and -Infinity values added for NUMERIC type',
+      pg15: 'Negative scale support: NUMERIC(1000, -2) rounds to nearest 100',
+      pg16: 'Underscores allowed in numeric constants (1_000_000.00)',
+    },
   },
 
   real: {
@@ -373,6 +387,9 @@ SELECT 1.1::real = 1.1::float8;  -- false (different binary representations)`,
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg14: 'extra_float_digits defaults to 1 (shortest-precise output) instead of 0',
+    },
   },
 
   'double-precision': {
@@ -421,6 +438,9 @@ SELECT 0.1::float8 + 0.2::float8 = 0.3::float8;  -- false`,
       { rows: '1B', size: '8 GB', bytes: 8_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg14: 'extra_float_digits defaults to 1 (shortest-precise output) instead of 0',
+    },
   },
 
   smallserial: {
@@ -465,6 +485,9 @@ CREATE TABLE lookup (
       { rows: '1B', size: '2 GB', bytes: 2_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg16: 'SERIAL remains supported but IDENTITY is strongly preferred since PG10',
+    },
   },
 
   serial: {
@@ -512,6 +535,9 @@ SELECT currval('users_id_seq');`,
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg16: 'SERIAL remains supported but IDENTITY is strongly preferred since PG10',
+    },
   },
 
   bigserial: {
@@ -554,6 +580,9 @@ CREATE TABLE events (
       { rows: '1B', size: '8 GB', bytes: 8_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+    pgVersionNotes: {
+      pg16: 'SERIAL remains supported but IDENTITY is strongly preferred since PG10',
+    },
   },
 
   money: {
@@ -827,6 +856,9 @@ SELECT DATE '2024-01-01' - DATE '2023-01-01';      -- 365 (integer days)`,
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-datetime.html',
+    pgVersionNotes: {
+      pg14: 'EXTRACT() now returns NUMERIC instead of FLOAT8 for year/month/day (avoids rounding surprises)',
+    },
   },
 
   time: {
@@ -958,6 +990,9 @@ SELECT '2024-01-15 14:00'::timestamptz;  -- 2024-01-15 14:00:00-05 (knows the of
       { rows: '1B', size: '8 GB', bytes: 8_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-datetime.html',
+    pgVersionNotes: {
+      pg14: 'EXTRACT() returns NUMERIC instead of FLOAT8',
+    },
   },
 
   timestamptz: {
@@ -1012,6 +1047,9 @@ INSERT INTO audit_log VALUES (1, 'login', '2024-01-15 14:00:00+05:30');`,
       { rows: '1B', size: '8 GB', bytes: 8_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-datetime.html',
+    pgVersionNotes: {
+      pg14: 'EXTRACT() returns NUMERIC instead of FLOAT8',
+    },
   },
 
   interval: {
@@ -1062,6 +1100,9 @@ SELECT EXTRACT(EPOCH FROM INTERVAL '2 hours');  -- 7200`,
       { rows: '1B', size: '16 GB', bytes: 16_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-datetime.html',
+    pgVersionNotes: {
+      pg17: 'Infinity and -Infinity values added for INTERVAL type',
+    },
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -1162,6 +1203,10 @@ SELECT raw_request->>'method' FROM api_logs;  -- parses full JSON each time`,
       { rows: '1B', size: 'Depends on JSON size', bytes: 500_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-json.html',
+    pgVersionNotes: {
+      pg14: 'Subscript access for JSON: SELECT col[\'key\'] (JSON type, not just JSONB)',
+      pg17: 'SQL/JSON standard functions added: JSON_EXISTS(), JSON_QUERY(), JSON_VALUE()',
+    },
   },
 
   jsonb: {
@@ -1214,6 +1259,12 @@ UPDATE products SET attributes = jsonb_set(attributes, '{stock}', '42');`,
       { rows: '1B', size: 'Depends on JSON size', bytes: 600_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-json.html',
+    pgVersionNotes: {
+      pg14: 'Subscript access: jsonb_col[\'key\'] instead of -> operator',
+      pg16: 'SQL/JSON standard constructors: JSON_ARRAY(), JSON_OBJECT(), IS JSON predicate',
+      pg17: 'SQL/JSON query functions: JSON_EXISTS(), JSON_QUERY(), JSON_VALUE(), JSON_TABLE()',
+      pg18: 'JSON_TABLE() enhanced with nested columns and plans',
+    },
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -1266,6 +1317,10 @@ SELECT pg_column_size(repeat('ab', 32));                 -- 68 bytes (64 chars +
       { rows: '1B', size: 'Depends on data size', bytes: 50_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-binary.html',
+    pgVersionNotes: {
+      pg17: 'Bytea output now uses lowercase hex by default',
+      pg18: 'Direct casts between BYTEA and integer types (int2, int4, int8) added',
+    },
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -1750,6 +1805,9 @@ SELECT ts_rank(search_vector, to_tsquery('english', 'postgres')) FROM articles;`
       { rows: '1B', size: 'Depends on text content', bytes: 200_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-textsearch.html',
+    pgVersionNotes: {
+      pg15: 'ICU text search dictionaries for better locale-independent stemming',
+    },
   },
 
   tsquery: {
@@ -1843,6 +1901,9 @@ SELECT '[1,5)'::int4range && '[3,8)'::int4range;  -- overlaps: true`,
       { rows: '1B', size: '~14 GB', bytes: 14_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/rangetypes.html',
+    pgVersionNotes: {
+      pg14: 'Multirange types added: INT4MULTIRANGE for non-contiguous ranges',
+    },
   },
 
   int8range: {
@@ -1866,6 +1927,9 @@ SELECT '[1,5)'::int4range && '[3,8)'::int4range;  -- overlaps: true`,
       { rows: '1B', size: '~22 GB', bytes: 22_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/rangetypes.html',
+    pgVersionNotes: {
+      pg14: 'Multirange types added: INT8MULTIRANGE for non-contiguous ranges',
+    },
   },
 
   numrange: {
@@ -1895,6 +1959,9 @@ SELECT * FROM products WHERE price_range @> 29.99::numeric;`,
       { rows: '1B', size: '~20 GB', bytes: 20_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/rangetypes.html',
+    pgVersionNotes: {
+      pg14: 'Multirange types added: NUMMULTIRANGE for non-contiguous ranges',
+    },
   },
 
   tsrange: {
@@ -1918,6 +1985,9 @@ SELECT * FROM products WHERE price_range @> 29.99::numeric;`,
       { rows: '1B', size: '~22 GB', bytes: 22_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/rangetypes.html',
+    pgVersionNotes: {
+      pg14: 'Multirange types added: TSMULTIRANGE for non-contiguous ranges',
+    },
   },
 
   tstzrange: {
@@ -1962,6 +2032,9 @@ SELECT * FROM reservations WHERE during && tstzrange(NOW(), NOW() + '1 hour');`,
       { rows: '1B', size: '~22 GB', bytes: 22_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/rangetypes.html',
+    pgVersionNotes: {
+      pg14: 'Multirange types added: TSTZMULTIRANGE for non-contiguous ranges',
+    },
   },
 
   daterange: {
@@ -1999,6 +2072,9 @@ SELECT * FROM subscriptions WHERE valid_during @> CURRENT_DATE;  -- active subs`
       { rows: '1B', size: '~14 GB', bytes: 14_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/rangetypes.html',
+    pgVersionNotes: {
+      pg14: 'Multirange types added: DATEMULTIRANGE for non-contiguous ranges',
+    },
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -2203,6 +2279,9 @@ CREATE TABLE orders_v2 (
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-enum.html',
+    pgVersionNotes: {
+      pg14: 'ALTER TYPE ADD VALUE can run inside a transaction (but not if type was created in same transaction)',
+    },
   },
 
   oid: {
