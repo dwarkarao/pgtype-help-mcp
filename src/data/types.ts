@@ -387,9 +387,6 @@ SELECT 1.1::real = 1.1::float8;  -- false (different binary representations)`,
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
-    pgVersionNotes: {
-      pg14: 'extra_float_digits defaults to 1 (shortest-precise output) instead of 0',
-    },
   },
 
   'double-precision': {
@@ -438,9 +435,6 @@ SELECT 0.1::float8 + 0.2::float8 = 0.3::float8;  -- false`,
       { rows: '1B', size: '8 GB', bytes: 8_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
-    pgVersionNotes: {
-      pg14: 'extra_float_digits defaults to 1 (shortest-precise output) instead of 0',
-    },
   },
 
   smallserial: {
@@ -1263,7 +1257,7 @@ UPDATE products SET attributes = jsonb_set(attributes, '{stock}', '42');`,
       pg14: 'Subscript access: jsonb_col[\'key\'] instead of -> operator',
       pg16: 'SQL/JSON standard constructors: JSON_ARRAY(), JSON_OBJECT(), IS JSON predicate',
       pg17: 'SQL/JSON query functions: JSON_EXISTS(), JSON_QUERY(), JSON_VALUE(), JSON_TABLE()',
-      pg18: 'JSON_TABLE() enhanced with nested columns and plans',
+      pg18: 'jsonb NULL values can now be cast to scalar types as SQL NULL (previously errored)',
     },
   },
 
@@ -1318,8 +1312,7 @@ SELECT pg_column_size(repeat('ab', 32));                 -- 68 bytes (64 chars +
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-binary.html',
     pgVersionNotes: {
-      pg17: 'Bytea output now uses lowercase hex by default',
-      pg18: 'Direct casts between BYTEA and integer types (int2, int4, int8) added',
+      pg18: 'Casting between BYTEA and integer types (int2, int4, int8) added; reverse() function for bytea bytes',
     },
   },
 
@@ -1806,7 +1799,7 @@ SELECT ts_rank(search_vector, to_tsquery('english', 'postgres')) FROM articles;`
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-textsearch.html',
     pgVersionNotes: {
-      pg15: 'ICU text search dictionaries for better locale-independent stemming',
+      pg15: 'ICU collations can now be set as default for clusters and databases (improves locale-aware text handling)',
     },
   },
 
@@ -2279,9 +2272,6 @@ CREATE TABLE orders_v2 (
       { rows: '1B', size: '4 GB', bytes: 4_000_000_000 },
     ],
     docsUrl: 'https://www.postgresql.org/docs/current/datatype-enum.html',
-    pgVersionNotes: {
-      pg14: 'ALTER TYPE ADD VALUE can run inside a transaction (but not if type was created in same transaction)',
-    },
   },
 
   oid: {
