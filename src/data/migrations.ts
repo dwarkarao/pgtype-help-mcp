@@ -351,7 +351,7 @@ ALTER TABLE my_table ADD COLUMN status SMALLINT NOT NULL DEFAULT 0;`,
     ],
     notes: [
       'Before PG11, this rewrote the entire table! A major improvement.',
-      'The DEFAULT must be non-volatile (constant). DEFAULT NOW() still requires a rewrite.',
+      'The DEFAULT must be non-volatile. NOW() is STABLE, so DEFAULT NOW() is instant too — only volatile defaults like clock_timestamp() or random() force a rewrite.',
       'The brief exclusive lock is just for catalog update — usually < 10ms.',
       'Existing rows are NOT physically updated — the default is materialized on first UPDATE of each row.',
       'Works with NOT NULL too: ADD COLUMN ... NOT NULL DEFAULT value is instant.',
