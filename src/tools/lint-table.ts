@@ -30,6 +30,22 @@ function extractTableBody(sql: string): string | null {
   return sql.slice(start, i - 1);
 }
 
+/**
+ * Normalize verbose pg_dump type spellings to canonical short forms so
+ * rules written against "varchar(255)" also match "character varying(255)".
+ * Timestamp/time precision like timestamp(6) is stripped.
+ */
+function normalizeTypeName(def: string): string {
+  return def
+    .replace(/character\s+varying/gi, "varchar")
+    .replace(/\bcharacter\b/gi, "char")
+    .replace(/timestamp\s*(\(\d+\))?\s+without\s+time\s+zone/gi, "timestamp")
+    .replace(/timestamp\s*(\(\d+\))?\s+with\s+time\s+zone/gi, "timestamptz")
+    .replace(/\btime\s*(\(\d+\))?\s+without\s+time\s+zone/gi, "time")
+    .replace(/\btime\s*(\(\d+\))?\s+with\s+time\s+zone/gi, "timetz")
+    .replace(/timestamp\s*\(\d+\)/gi, "timestamp");
+}
+
 export function lintTable(sql: string, pgVersion: number = 18): string {
   const issues: LintIssue[] = [];
 
@@ -42,7 +58,7 @@ export function lintTable(sql: string, pgVersion: number = 18): string {
   const columns = splitColumns(body);
 
   for (const colDef of columns) {
-    const trimmed = colDef.trim();
+    const trimmed = normalizeTypeName(colDef.replace(/\s+/g, " ").trim());
     const upperStart = trimmed.toUpperCase();
     if (!trimmed || upperStart.startsWith("CONSTRAINT") || upperStart.startsWith("PRIMARY KEY") || upperStart.startsWith("UNIQUE") || upperStart.startsWith("FOREIGN KEY") || upperStart.startsWith("CHECK") || upperStart.startsWith("EXCLUDE") || upperStart.startsWith("LIKE")) {
       continue;
