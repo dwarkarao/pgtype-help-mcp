@@ -10,6 +10,9 @@ const ISO_DATETIME_REGEX = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const IPV4_REGEX = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
 const IPV6_REGEX = /^([0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(\/\d{1,3})?$/i;
+const IPV6_COMPRESSED_REGEX = /^::([0-9a-f]{1,4}:)*[0-9a-f]{0,4}(\/\d{1,3})?$/i;
+const TIME_REGEX = /^\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+const TIMETZ_REGEX = /^\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?[+-]\d{2}(:\d{2})?$/;
 const MAC_REGEX = /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i;
 const MAC8_REGEX = /^([0-9a-f]{2}[:-]){7}[0-9a-f]{2}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,8 +64,17 @@ function detectSingleValue(value: string): Detection {
     }
   }
 
-  // IPv6
-  if (IPV6_REGEX.test(trimmed)) {
+  // Time of day (check before IPv6 — "14:30:00" is all valid hex and would false-match)
+  if (TIMETZ_REGEX.test(trimmed)) {
+    return { value: trimmed, type: "timetz", confidence: "high", reasoning: "Time with timezone offset (HH:MM:SS±TZ)" };
+  }
+  if (TIME_REGEX.test(trimmed)) {
+    return { value: trimmed, type: "time", confidence: "high", reasoning: "Time value (HH:MM:SS format)" };
+  }
+
+  // IPv6 — require at least one hex letter to distinguish from time-like all-digit values,
+  // or the compressed :: form
+  if ((IPV6_REGEX.test(trimmed) && /[a-f]/i.test(trimmed)) || IPV6_COMPRESSED_REGEX.test(trimmed)) {
     return { value: trimmed, type: "inet", confidence: "high", reasoning: "IPv6 address" + (trimmed.includes("/") ? " with CIDR prefix" : "") };
   }
 

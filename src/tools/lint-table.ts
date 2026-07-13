@@ -6,24 +6,45 @@ interface LintIssue {
   fix?: string;
 }
 
+/**
+ * Extract the column-definition body from a CREATE TABLE statement.
+ * Handles schema-qualified names, IF NOT EXISTS, quoted identifiers,
+ * UNLOGGED/TEMP tables, and PARTITION BY / INHERITS / WITH / TABLESPACE
+ * clauses after the closing paren (depth-aware, not greedy).
+ */
+function extractTableBody(sql: string): string | null {
+  const headerMatch = sql.match(
+    /CREATE\s+(?:UNLOGGED\s+|TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"[^"]+"|[\w.]+)\s*\(/i
+  );
+  if (!headerMatch) return null;
+
+  const start = (headerMatch.index ?? 0) + headerMatch[0].length;
+  let depth = 1;
+  let i = start;
+  while (i < sql.length && depth > 0) {
+    if (sql[i] === "(") depth++;
+    else if (sql[i] === ")") depth--;
+    i++;
+  }
+  if (depth !== 0) return null;
+  return sql.slice(start, i - 1);
+}
+
 export function lintTable(sql: string, pgVersion: number = 18): string {
   const issues: LintIssue[] = [];
-  const normalized = sql.replace(/\s+/g, " ");
 
-  // Extract column definitions (basic parsing)
-  // Match content between parentheses in CREATE TABLE
-  const tableMatch = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\w."]+\s*\(([\s\S]*)\)/i);
-  if (!tableMatch) {
+  const body = extractTableBody(sql);
+  if (body === null) {
     return "Could not parse CREATE TABLE statement. Please provide a valid CREATE TABLE SQL.";
   }
 
-  const body = tableMatch[1];
   // Split by commas that are not inside parentheses
   const columns = splitColumns(body);
 
   for (const colDef of columns) {
     const trimmed = colDef.trim();
-    if (!trimmed || trimmed.toUpperCase().startsWith("CONSTRAINT") || trimmed.toUpperCase().startsWith("PRIMARY KEY") || trimmed.toUpperCase().startsWith("UNIQUE") || trimmed.toUpperCase().startsWith("FOREIGN KEY") || trimmed.toUpperCase().startsWith("CHECK")) {
+    const upperStart = trimmed.toUpperCase();
+    if (!trimmed || upperStart.startsWith("CONSTRAINT") || upperStart.startsWith("PRIMARY KEY") || upperStart.startsWith("UNIQUE") || upperStart.startsWith("FOREIGN KEY") || upperStart.startsWith("CHECK") || upperStart.startsWith("EXCLUDE") || upperStart.startsWith("LIKE")) {
       continue;
     }
 
@@ -112,6 +133,62 @@ export function lintTable(sql: string, pgVersion: number = 18): string {
         suggestion: "Use NUMERIC for exact values (money, measurements). Use DOUBLE PRECISION if you need float performance for scientific computing.",
         fix: `${colName} NUMERIC`,
       });
+    }
+
+    // DEFAULT nextval() — the old SERIAL pattern (how pg_dump emits SERIAL)
+    if (/DEFAULT\s+nextval\s*\(/i.test(trimmed)) {
+      const identityType = /\bBIGINT\b/i.test(colUpper) ? "BIGINT" : /\bSMALLINT\b/i.test(colUpper) ? "SMALLINT" : "INTEGER";
+      issues.push({
+        severity: "warning",
+        column: colName,
+        message: `DEFAULT nextval() is the old SERIAL pattern. PG ${pgVersion} supports IDENTITY columns.`,
+        suggestion: "Use GENERATED ALWAYS AS IDENTITY — same auto-increment behavior, but the sequence is owned by the column (no orphan sequences on DROP).",
+        fix: `${colName} ${identityType} GENERATED ALWAYS AS IDENTITY`,
+      });
+    }
+
+    // INTEGER PK overflow risk (only when it's actually a PK-generating column)
+    if (/\b(INTEGER|INT|INT4)\b/i.test(colUpper) && /_id\s*$/i.test(colName)) {
+      if (/DEFAULT\s+nextval|PRIMARY\s+KEY/i.test(trimmed)) {
+        issues.push({
+          severity: "info",
+          column: colName,
+          message: "INTEGER PK tops out at ~2.1 billion rows. High-write tables can hit this.",
+          suggestion: "Use BIGINT for PKs on tables expected to grow past tens of millions of rows. Costs only 4 extra bytes.",
+        });
+      }
+    }
+
+    // Email column with VARCHAR too short (RFC 5321 allows 254 chars)
+    if (/\bemail\b/i.test(colName)) {
+      const emailVarchar = colUpper.match(/VARCHAR\s*\(\s*(\d+)\s*\)/);
+      if (emailVarchar) {
+        const emailLen = parseInt(emailVarchar[1]);
+        if (emailLen < 254) {
+          issues.push({
+            severity: "info",
+            column: colName,
+            message: `VARCHAR(${emailLen}) may truncate valid emails. RFC 5321 allows up to 254 characters.`,
+            suggestion: "Use TEXT with a CHECK constraint, or at minimum VARCHAR(254).",
+          });
+        }
+      }
+    }
+
+    // Password column with VARCHAR too short for modern hashes
+    if (/password/i.test(colName)) {
+      const passVarchar = colUpper.match(/VARCHAR\s*\(\s*(\d+)\s*\)/);
+      if (passVarchar) {
+        const passLen = parseInt(passVarchar[1]);
+        if (passLen < 72) {
+          issues.push({
+            severity: "warning",
+            column: colName,
+            message: `VARCHAR(${passLen}) for a password column suggests weak hashing. bcrypt produces 60 chars, argon2 ~97.`,
+            suggestion: "Use TEXT for hashed passwords, or at minimum VARCHAR(255). Never store plaintext.",
+          });
+        }
+      }
     }
 
     // Missing NOT NULL on common columns

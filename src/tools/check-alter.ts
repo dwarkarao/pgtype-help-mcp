@@ -110,11 +110,13 @@ ALTER TABLE my_table RENAME COLUMN ${colName}_new TO ${colName};
 
   // ADD COLUMN with DEFAULT
   if (normalized.includes("ADD COLUMN") && normalized.includes("DEFAULT")) {
+    // Only VOLATILE defaults force a rewrite. NOW()/CURRENT_TIMESTAMP are STABLE,
+    // so they take the instant metadata-only path on PG11+.
     const isVolatile =
-      normalized.includes("NOW()") ||
-      normalized.includes("CURRENT_TIMESTAMP") ||
+      normalized.includes("CLOCK_TIMESTAMP") ||
       normalized.includes("RANDOM()") ||
-      normalized.includes("GEN_RANDOM");
+      normalized.includes("GEN_RANDOM") ||
+      normalized.includes("UUID_GENERATE");
 
     const analysis: AlterAnalysis = {
       operation: "ADD COLUMN ... DEFAULT",
@@ -129,12 +131,14 @@ ALTER TABLE my_table RENAME COLUMN ${colName}_new TO ${colName};
         analysis.rewritesTable = true;
         analysis.estimatedTime = "Full table rewrite (volatile default)";
         analysis.notes.push(
-          "Volatile defaults (NOW(), RANDOM(), etc.) still require a table rewrite even on PG11+.",
+          "Volatile defaults (clock_timestamp(), random(), gen_random_uuid(), etc.) force a table rewrite even on PG11+.",
+          "NOW() is STABLE (not volatile) — DEFAULT NOW() is instant.",
           "Consider using a trigger or application-level default instead."
         );
       } else {
         analysis.notes.push(
           "PG11+ supports instant ADD COLUMN with non-volatile DEFAULT (no rewrite).",
+          "NOW() and CURRENT_TIMESTAMP are STABLE, so they qualify for the instant path too.",
           "The default is stored in pg_attribute and applied on read."
         );
       }
